@@ -43,7 +43,7 @@ Everything runs in the page. Nothing is installed, sent or stored.
 ### Repository layout
 | Path | Contents |
 |---|---|
-| `docs/` | The site (GitHub Pages): `index.html` plus `model.json` (exported weights, base64 float64) |
+| `docs/` | The site (GitHub Pages): `index.html` (landing page with the live calculator) plus `model.json` (exported weights, base64 float64). Its layout, motion and grounds use files from the [taste-skill](https://github.com/leonxlnx/taste-skill) kit (MIT, licence in `docs/assets/LICENSE-taste-skill.txt`) |
 | `tool/tool_core.js` | Browser core: input derivation, network, ACI sectional and strut-and-tie, sweeps, checks |
 | `tool/page_template.html`, `tool/build_page.py` | Page source and build script |
 | `tool/train_final.py`, `tool/export_model.py` | Final training and export to `model.json` |

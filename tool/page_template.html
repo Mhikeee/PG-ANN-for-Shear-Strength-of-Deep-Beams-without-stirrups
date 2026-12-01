@@ -260,7 +260,7 @@ footer { color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
     sel.addEventListener("change", function () { if (sel.value !== "") fill(model.examples[+sel.value]); else tested = null; render(); });
     $("f").addEventListener("input", function (e) { if (e.target.id !== "example") { if (sel.value !== "") { sel.value = ""; tested = null; } schedule(); } });
     $("f").addEventListener("submit", function (e) { e.preventDefault(); });
-    var first = model.examples.findIndex(function (e) { return e.tag === "" && ToolCore.evaluate(model, e).boundStatus === "inside"; });
+    var first = model.examples.findIndex(function (e) { return e.load_type === "P" && e.tag === "" && ToolCore.evaluate(model, e).boundStatus === "inside"; });
     if (first < 0) first = 0;
     sel.value = String(first); fill(model.examples[first]); render();
   }

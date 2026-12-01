@@ -20,7 +20,7 @@ sys.path.insert(0, str(TOOL))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from ref_predict import array_to_b64, user_from_row  # noqa: E402
+from ref_predict import array_to_b64, load_model, predict_user, user_from_row  # noqa: E402
 from tool_inputs import INPUT_RANGES, M_COEF  # noqa: E402
 
 NUM_LEARNERS = 30
@@ -41,7 +41,8 @@ def learners(npz: Path) -> list[dict]:
     return out
 
 
-def examples(frame: pd.DataFrame, aci: pd.DataFrame) -> list[dict]:
+def examples(frame: pd.DataFrame, aci: pd.DataFrame, pred: dict) -> list[dict]:
+    """pred: specimen_id -> tool prediction (kN) from the user path (derived M_over_rhoVd)."""
     chosen = []
 
     def add(row, tag):
@@ -50,7 +51,10 @@ def examples(frame: pd.DataFrame, aci: pd.DataFrame) -> list[dict]:
                   + (f" · {tag}" if tag else ""), "tag": tag, "specimen_id": int(row.specimen_id), "Vu_kN": float(row.Vu_kN)})
         chosen.append(u)
 
-    small = frame[frame.d_mm <= 400]
+    # 2 per load type, d <= 400 mm, prediction inside [V_lower, V_upper]; P first so the page opens on a point load
+    a = aci.assign(pred=aci.specimen_id.map(pred))
+    inside = set(a.loc[(a.pred >= a.V_aci_sect_kN) & (a.pred <= a.tie), "specimen_id"])
+    small = frame[(frame.d_mm <= 400) & frame.specimen_id.isin(inside)]
     for lt in ("P", "U1", "U2"):
         g = small[small.load_type == lt].sort_values("specimen_id")
         for q in (0.33, 0.67):
@@ -76,9 +80,14 @@ def main():
         "mean": pre["numeric_mean"], "scale": pre["numeric_scale"],
         "phi05": summ["phi05"], "oob_r2": summ["oob_r2"], "oob_rmse": summ["oob_rmse"],
         "m_coef": M_COEF, "ranges": {k: list(v) for k, v in INPUT_RANGES.items()},
-        "learners": learners(TOOL / "final_model.npz"), "examples": examples(frame, aci),
+        "learners": learners(TOOL / "final_model.npz"), "examples": [],
     }
-    (TOOL / "model.json").write_text(json.dumps(model, separators=(",", ":")), encoding="utf-8")
+    out = TOOL / "model.json"
+    out.write_text(json.dumps(model, separators=(",", ":")), encoding="utf-8")
+    m = load_model(out)
+    pred = {int(r.specimen_id): predict_user(m, user_from_row(r)) for _, r in frame.iterrows()}
+    model["examples"] = examples(frame, aci, pred)
+    out.write_text(json.dumps(model, separators=(",", ":")), encoding="utf-8")
     print(f"model.json: {len(model['learners'])} learners, {(TOOL / 'model.json').stat().st_size / 1e6:.2f} MB, "
           f"phi05 {model['phi05']:.4f}")
 
