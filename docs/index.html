@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Deep-Beam Shear Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: engineer's calculation sheet. Inputs column on the left, results on the right; stacks below 860px. */
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --ink: #17201e; --muted: #59655f; --line: #d6ddd9;
+  --accent: #0b6a6a; --accent-weak: #dcecea; --aci: #7a8580;
+  --ok: #1d7a3e; --warn: #9a5b00; --bad: #b42318; --warn-bg: #fdf3e2; --bad-bg: #fde8e6; --ok-bg: #e6f3ea;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1514; --surface: #172020; --ink: #e5ebe8; --muted: #9aa8a2; --line: #2b3735;
+  --accent: #53b8b3; --accent-weak: #18302f; --aci: #8f9b96;
+  --ok: #62c486; --warn: #e3a641; --bad: #f2786a; --warn-bg: #3a2c12; --bad-bg: #3d1b17; --ok-bg: #153222; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1514; --surface: #172020; --ink: #e5ebe8; --muted: #9aa8a2; --line: #2b3735;
+  --accent: #53b8b3; --accent-weak: #18302f; --aci: #8f9b96;
+  --ok: #62c486; --warn: #e3a641; --bad: #f2786a; --warn-bg: #3a2c12; --bad-bg: #3d1b17; --ok-bg: #153222; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 { font-size: 1.6rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.cols { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
+form { display: grid; gap: 18px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+legend { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0; margin-bottom: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.field { display: grid; gap: 3px; min-width: 0; align-content: start; }
+.field label { font-size: 0.86rem; }
+.field label .u { color: var(--muted); font-family: var(--mono); font-size: 0.78rem; }
+input[type=number], select { width: 100%; font: 0.95rem var(--mono); color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; }
+input:focus-visible, select:focus-visible, summary:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field.err input { border-color: var(--bad); }
+.msg { font-size: 0.78rem; color: var(--bad); }
+.msg:empty { display: none; }
+.hint { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-size: 0.86rem; font-weight: 500; color: var(--accent); }
+details[open] summary { margin-bottom: 10px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.86rem; margin-top: 10px; }
+.example { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.results { display: grid; gap: 16px; min-width: 0; }
+.hero { display: grid; gap: 6px; }
+.eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.big { font: 500 3rem/1.05 var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+.big small { font-size: 1.1rem; color: var(--muted); margin-left: 6px; }
+.sub { color: var(--muted); font-family: var(--mono); font-size: 0.88rem; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 500; padding: 3px 10px; border-radius: 999px; width: fit-content; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); } .pill.warn { background: var(--warn-bg); color: var(--warn); } .pill.bad { background: var(--bad-bg); color: var(--bad); }
+.block { margin-top: 22px; }
+h2 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
+.bars { display: grid; gap: 10px; }
+.bar { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 88px; gap: 10px; align-items: center; font-size: 0.86rem; }
+.bar .lab small { display: block; color: var(--muted); font-size: 0.76rem; }
+.bar .track { height: 12px; background: var(--bg); border-radius: 3px; position: relative; overflow: hidden; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.bar .val { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.fill.model { background: var(--accent); } .fill.pred { background: var(--accent); opacity: 0.45; }
+.fill.aci { background: var(--aci); } .fill.bound { background: transparent; border: 1.5px dashed var(--aci); }
+.fill.test { background: var(--ink); }
+@media (max-width: 520px) { .bar { grid-template-columns: minmax(0, 1fr) 80px; } .bar .track { grid-column: 1 / -1; grid-row: 2; } }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; font-size: 0.88rem; align-items: start; }
+.ico { font-weight: 600; text-align: center; border-radius: 4px; line-height: 20px; font-size: 0.8rem; }
+.ico.ok { color: var(--ok); background: var(--ok-bg); } .ico.warn { color: var(--warn); background: var(--warn-bg); } .ico.bad { color: var(--bad); background: var(--bad-bg); }
+.assumed { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; }
+.read { background: var(--accent-weak); border-radius: 8px; padding: 14px 16px; font-size: 0.88rem; }
+.read p { margin: 0 0 6px; } .read p:last-child { margin: 0; }
+.read strong { font-weight: 600; }
+.blocked { color: var(--bad); font-weight: 500; margin: 0; }
+footer { color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
+@media (prefers-reduced-motion: no-preference) { .fill { transition: width 0.25s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Deep-Beam Shear Check</h1>
+    <p>Shear strength of a reinforced concrete deep beam without stirrups (a/d &lt; 2.5), from the physics-guided ELNN M network, side by side with ACI 318-19.</p>
+  </header>
+
+  <div class="cols">
+    <section class="panel" aria-label="Beam inputs">
+      <form id="f" novalidate>
+        <div class="example">
+          <label for="example" class="eyebrow">Start from a tested beam</label>
+          <select id="example"><option value="">Custom beam</option></select>
+        </div>
+
+        <fieldset>
+          <legend>Geometry</legend>
+          <div class="grid2">
+            <div class="field"><label for="bw_mm">Web width b<sub>w</sub> <span class="u">mm</span></label><input id="bw_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="bw_mm-msg"></span></div>
+            <div class="field"><label for="b_mm">Flange width b <span class="u">mm</span></label><input id="b_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="b_mm-msg"></span></div>
+            <div class="field"><label for="h_mm">Height h <span class="u">mm</span></label><input id="h_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="h_mm-msg"></span></div>
+            <div class="field"><label for="d_mm">Effective depth d <span class="u">mm</span></label><input id="d_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="d_mm-msg"></span></div>
+            <div class="field"><label for="a_mm">Shear span a <span class="u">mm</span></label><input id="a_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="a_mm-msg"></span><span class="hint" id="ad-hint"></span></div>
+            <div class="field"><label for="bearing_mm">Bearing length <span class="u">mm</span></label><input id="bearing_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="bearing_mm-msg"></span></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Materials</legend>
+          <div class="grid2">
+            <div class="field"><label for="fc_MPa">Concrete f′<sub>c</sub> <span class="u">MPa</span></label><input id="fc_MPa" type="number" step="any" inputmode="decimal"><span class="msg" id="fc_MPa-msg"></span></div>
+            <div class="field"><label for="fy_MPa">Steel f<sub>y</sub> <span class="u">MPa</span></label><input id="fy_MPa" type="number" step="any" inputmode="decimal" placeholder="483 if unknown"><span class="msg" id="fy_MPa-msg"></span></div>
+            <div class="field"><label for="aggregate_mm">Max. aggregate <span class="u">mm</span></label><input id="aggregate_mm" type="number" step="any" inputmode="decimal"><span class="msg" id="aggregate_mm-msg"></span></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Reinforcement and loading</legend>
+          <div class="grid2">
+            <div class="field"><label for="rho_w_percent">Tension steel ρ<sub>w</sub> <span class="u">%</span></label><input id="rho_w_percent" type="number" step="any" inputmode="decimal"><span class="msg" id="rho_w_percent-msg"></span><span class="hint" id="as-hint"></span></div>
+            <div class="field"><label for="load_type">Load type</label>
+              <select id="load_type"><option value="P">P · point load</option><option value="U1">U1 · uniform (database type U1)</option><option value="U2">U2 · uniform (database type U2)</option></select>
+              <span class="msg" id="load_type-msg"></span></div>
+          </div>
+        </fieldset>
+
+        <details id="adv">
+          <summary>Advanced inputs</summary>
+          <div class="grid2">
+            <div class="field"><label for="a_STM_mm">STM shear span <span class="u">mm</span></label><input id="a_STM_mm" type="number" step="any" inputmode="decimal" placeholder="= a"><span class="msg" id="a_STM_mm-msg"></span></div>
+            <div class="field"><label for="M_over_rhoVd">M/(ρVd)</label><input id="M_over_rhoVd" type="number" step="any" inputmode="decimal"><span class="msg" id="M_over_rhoVd-msg"></span><span class="hint">blank = derived from a/d and ρ<sub>w</sub></span></div>
+          </div>
+          <label class="check" for="bar_cutoff_encoded"><input id="bar_cutoff_encoded" type="checkbox"> Tension bars cut off within the span</label>
+        </details>
+      </form>
+    </section>
+
+    <section class="results" aria-live="polite">
+      <div class="panel" id="out"><p class="sub">Loading the model…</p></div>
+      <div class="read">
+        <p><strong>How to read this.</strong> Design check to use alongside ACI 318-19, not a replacement.</p>
+        <p>The design value is the network prediction times φ<sub>05</sub>, the factor that left 5 % of the 547 tested beams below it. φ05 is a calibration on one database (Collins et al., 2008), not a code φ. ACI values are nominal (φ = 1).</p>
+        <p>Valid for stirrupless deep beams with a/d &lt; 2.5 that fail in shear. Inputs outside the database range are flagged; for d &gt; 400 mm no method, ACI included, has been shown to extrapolate in size.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>ELNN M: 30 bagged neural networks (12-100-100-100-1) trained on 547 shear-failure deep beams with monotonic penalties on a/d, f′c and ρ<sub>w</sub> (CE 199 thesis). All calculations run in this page; nothing you enter is sent or stored.</footer>
+</div>
+
+
+<script>
+/* Deep-beam shear tool core (CE 199). Pure functions, no DOM. Node: require('./tool_core.js'); browser: window.ToolCore.
+ * Ports, line for line:
+ *   TOOL/tool_inputs.py derive_features            -> deriveFeatures
+ *   phase4_train.PhysNet.raw (ReLU hidden, linear out) + 1/OOB-RMSE weighted mean -> predictV
+ *   SLIDES/revision_v3/make_figs_aci.py code_strengths (ACI 318-19 Table 22.5.5.1(c) and Ch. 23 one-panel STM)
+ *   Experiments/Phase4/physics.py SweepMaker co-variation and SWEEPS grids -> sweepCheck
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ToolCore = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var FY_DEFAULT = 483.0;
+  var RISE_TOL_KN = 1e-6;
+  var SWEEPS = { ad: [0.25, 2.49, -1], fc: [12.7, 85.8, +1], rho: [0.42, 6.61, +1] };
+  var REQUIRED = ["bw_mm", "b_mm", "h_mm", "d_mm", "a_mm", "bearing_mm", "rho_w_percent", "fc_MPa", "aggregate_mm"];
+  var OPTIONAL = ["fy_MPa", "a_STM_mm", "M_over_rhoVd"];
+  var LABELS = { bw_mm: "web width bw", b_mm: "flange width b", h_mm: "height h", d_mm: "effective depth d",
+    a_mm: "shear span a", a_STM_mm: "STM shear span", bearing_mm: "bearing length", rho_w_percent: "steel ratio ρw",
+    fc_MPa: "concrete strength f′c", aggregate_mm: "aggregate size", fy_MPa: "yield strength fy" };
+
+  function blank(v) { return v === null || v === undefined || v === "" || (typeof v === "number" && isNaN(v)); }
+  function num(v) { return typeof v === "number" ? v : parseFloat(v); }
+
+  function validate(user) {
+    var errors = {};
+    REQUIRED.forEach(function (k) {
+      var v = num(user[k]);
+      if (blank(user[k]) || !isFinite(v)) errors[k] = "enter a value";
+      else if (!(v > 0)) errors[k] = "enter a positive value";
+    });
+    OPTIONAL.forEach(function (k) {
+      if (!blank(user[k])) { var v = num(user[k]); if (!isFinite(v) || !(v > 0)) errors[k] = "enter a positive value or leave blank"; }
+    });
+    if (["P", "U1", "U2"].indexOf(user.load_type) < 0) errors.load_type = "choose P, U1 or U2";
+    if (!errors.h_mm && !errors.d_mm && num(user.d_mm) >= num(user.h_mm)) errors.d_mm = "d must be smaller than h";
+    if (!errors.bw_mm && !errors.b_mm && num(user.bw_mm) > num(user.b_mm)) errors.bw_mm = "bw cannot exceed b";
+    return { ok: Object.keys(errors).length === 0, errors: errors };
+  }
+
+  function deriveFeatures(user, mcoef) {
+    var a = num(user.a_mm), d = num(user.d_mm), rho = num(user.rho_w_percent), ad = a / d;
+    return {
+      bw_mm: num(user.bw_mm), b_mm: num(user.b_mm), h_mm: num(user.h_mm), d_mm: d, a_MV_mm: a,
+      a_STM_mm: blank(user.a_STM_mm) ? a : num(user.a_STM_mm), a_over_d_reported: ad,
+      bearing_mm: num(user.bearing_mm), rho_w_percent: rho, As_mm2: rho / 100 * num(user.bw_mm) * d,
+      fc_MPa: num(user.fc_MPa), aggregate_mm: num(user.aggregate_mm),
+      fy_MPa: blank(user.fy_MPa) ? FY_DEFAULT : num(user.fy_MPa),
+      M_over_rhoVd: blank(user.M_over_rhoVd) ? mcoef[user.load_type] * ad / rho : num(user.M_over_rhoVd),
+      load_type: user.load_type, bar_cutoff_encoded: num(user.bar_cutoff_encoded) ? 1 : 0
+    };
+  }
+
+  function standardize(model, raw) {
+    return model.feature_order.map(function (f) {
+      if (model.mean.hasOwnProperty(f)) return (raw[f] - model.mean[f]) / model.scale[f];
+      if (f.indexOf("load_type_") === 0) return raw.load_type === f.slice(10) ? 1 : 0;
+      return raw.bar_cutoff_encoded ? 1 : 0;
+    });
+  }
+
+  function b64ToF64(s) {
+    var bytes;
+    if (typeof Buffer !== "undefined") { var buf = Buffer.from(s, "base64"); bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.length).slice(); }
+    else { var bin = atob(s); bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); }
+    var dv = new DataView(bytes.buffer), out = new Float64Array(bytes.length / 8);
+    for (var k = 0; k < out.length; k++) out[k] = dv.getFloat64(k * 8, true);
+    return out;
+  }
+
+  /* Decode base64 weights once (idempotent). layers[l]: W row-major rows x cols, b length cols. */
+  function prepareModel(model) {
+    if (model._ready) return model;
+    model.learners.forEach(function (lr) {
+      lr._L = lr.layers.map(function (L) { return { rows: L.rows, cols: L.cols, W: b64ToF64(L.W), b: b64ToF64(L.b) }; });
+    });
+    model._ready = true;
+    return model;
+  }
+
+  function forward(learner, x) {
+    var a = learner.feat.map(function (i) { return x[i]; });
+    var L = learner._L.length;
+    for (var l = 0; l < L; l++) {
+      var Ly = learner._L[l], W = Ly.W, b = Ly.b, cols = Ly.cols, out = new Array(cols);
+      for (var j = 0; j < cols; j++) {
+        var s = b[j];
+        for (var i = 0; i < a.length; i++) s += a[i] * W[i * cols + j];
+        out[j] = l < L - 1 ? (s > 0 ? s : 0) : s;
+      }
+      a = out;
+    }
+    return a[0];
+  }
+
+  function predictV(model, raw) {
+    prepareModel(model);
+    var x = standardize(model, raw), n = 0, den = 0;
+    model.learners.forEach(function (lr) { n += lr.weight * forward(lr, x); den += lr.weight; });
+    return n / den;
+  }
+
+  function aciSectional(raw) {
+    var d = raw.d_mm, lamS = Math.min(1, Math.sqrt(2 / (1 + 0.004 * d)));
+    return 0.66 * lamS * Math.cbrt(raw.rho_w_percent / 100) * Math.sqrt(raw.fc_MPa) * raw.bw_mm * d / 1000;
+  }
+
+  function aciSTM(raw) {
+    var fc = raw.fc_MPa, bw = raw.bw_mm, d = raw.d_mm, h = raw.h_mm, rho = raw.rho_w_percent / 100;
+    var fy = raw.fy_MPa, a = raw.a_STM_mm, lb = raw.bearing_mm;
+    var z = 0.9 * d, th = Math.atan(z / a), wt = 2 * (h - d), wc = 2 * (d - z);
+    var ws = Math.min(lb * Math.sin(th) + wt * Math.cos(th), lb * Math.sin(th) + wc * Math.cos(th));
+    var caps = {
+      tie: rho * bw * d * fy * Math.tan(th) / 1000,
+      strut: 0.85 * 0.4 * fc * ws * bw * Math.sin(th) / 1000,
+      node_CCT: 0.85 * 0.8 * fc * lb * bw / 1000,
+      node_CCC: 0.85 * 1.0 * fc * lb * bw / 1000,
+      section_cap: 0.83 * Math.sqrt(fc) * bw * d / 1000
+    };
+    var gov = "tie";
+    Object.keys(caps).forEach(function (k) { if (caps[k] < caps[gov]) gov = k; });
+    return { V: caps[gov], governs: gov, tie: caps.tie, strut: caps.strut, node_CCT: caps.node_CCT,
+      node_CCC: caps.node_CCC, section_cap: caps.section_cap, thetaDeg: th * 180 / Math.PI };
+  }
+
+  function linspace(a, b, n) { var o = []; for (var i = 0; i < n; i++) o.push(a + (b - a) * i / (n - 1)); return o; }
+  function clone(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
+
+  function sweepCheck(model, raw, points) {
+    points = points || 100;
+    var out = {};
+    Object.keys(SWEEPS).forEach(function (p) {
+      var g = linspace(SWEEPS[p][0], SWEEPS[p][1], points), dir = SWEEPS[p][2], prev = null, ok = true;
+      g.forEach(function (v) {
+        var r = clone(raw), ratio;
+        if (p === "ad") {
+          ratio = v / raw.a_over_d_reported;
+          r.a_over_d_reported = v; r.a_MV_mm = raw.a_MV_mm * ratio; r.a_STM_mm = raw.a_STM_mm * ratio;
+          r.M_over_rhoVd = raw.M_over_rhoVd * ratio;
+        } else if (p === "fc") {
+          r.fc_MPa = v;
+        } else {
+          ratio = v / raw.rho_w_percent;
+          r.rho_w_percent = v; r.As_mm2 = raw.As_mm2 * ratio; r.M_over_rhoVd = raw.M_over_rhoVd / ratio;
+        }
+        var y = predictV(model, r);
+        if (prev !== null && -dir * (y - prev) > RISE_TOL_KN) ok = false;
+        prev = y;
+      });
+      out[p] = ok;
+    });
+    return out;
+  }
+
+  function rangeFlags(model, user, raw) {
+    var flags = [];
+    Object.keys(model.ranges).forEach(function (k) {
+      var v = k === "fy_MPa" ? raw.fy_MPa : k === "a_STM_mm" ? raw.a_STM_mm : num(user[k]);
+      var r = model.ranges[k];
+      if (v < r[0] || v > r[1]) flags.push({ field: k, level: "amber",
+        text: (LABELS[k] || k) + " = " + (+v.toFixed(2)) + " is outside the database range " + r[0] + "–" + r[1] });
+    });
+    if (raw.d_mm > 400) flags.push({ field: "d_mm", level: "red",
+      text: "d > 400 mm: no method extrapolates in size (thesis §3.7); treat the prediction with caution" });
+    if (raw.a_over_d_reported >= 2.5) flags.push({ field: "a_mm", level: "red",
+      text: "a/d ≥ 2.5: outside the deep-beam scope of this model" });
+    else if (raw.a_over_d_reported < 0.25) flags.push({ field: "a_mm", level: "amber",
+      text: "a/d < 0.25: below the database range" });
+    return flags;
+  }
+
+  function evaluate(model, user) {
+    var v = validate(user);
+    if (!v.ok) return { errors: v.errors };
+    var raw = deriveFeatures(user, model.m_coef);
+    var Vpred = predictV(model, raw), stm = aciSTM(raw), Vlower = aciSectional(raw), Vupper = stm.tie;
+    var assumed = [];
+    if (blank(user.fy_MPa)) assumed.push("fy 483 MPa assumed (as for 132 database beams)");
+    if (blank(user.M_over_rhoVd)) assumed.push("M/(ρVd) = " + raw.M_over_rhoVd.toFixed(1) + " derived from a/d and ρw (" + raw.load_type + " load)");
+    if (blank(user.a_STM_mm)) assumed.push("STM shear span taken equal to a");
+    var boundStatus = Vpred < 0 ? "negative" : Vpred < Vlower - 1e-6 ? "below" : Vpred > Vupper + 1e-6 ? "above" : "inside";
+    return {
+      errors: {}, raw: raw, Vpred: Vpred, Vdesign: model.phi05 * Vpred, phi05: model.phi05,
+      aciSect: Vlower, aciSTM: stm, Vlower: Vlower, Vupper: Vupper, boundStatus: boundStatus,
+      sweeps: sweepCheck(model, raw), flags: rangeFlags(model, user, raw), assumed: assumed
+    };
+  }
+
+  return { prepareModel: prepareModel, validate: validate, deriveFeatures: deriveFeatures, standardize: standardize, predictV: predictV,
+    aciSectional: aciSectional, aciSTM: aciSTM, sweepCheck: sweepCheck, rangeFlags: rangeFlags, evaluate: evaluate,
+    FY_DEFAULT: FY_DEFAULT };
+});
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var FIELDS = ["bw_mm", "b_mm", "h_mm", "d_mm", "a_mm", "bearing_mm", "fc_MPa", "fy_MPa", "aggregate_mm", "rho_w_percent", "a_STM_mm", "M_over_rhoVd"];
+  var $ = function (id) { return document.getElementById(id); };
+  var model = null, tested = null, timer = null;
+  var fmt = function (v, n) { n = n === undefined ? 1 : n; return (+v).toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n }); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var GOV = { tie: "tie yield", strut: "strut crushing", node_CCT: "CCT node", node_CCC: "CCC node", section_cap: "section limit" };
+
+  function readUser() {
+    var u = {};
+    FIELDS.forEach(function (k) { u[k] = $(k).value.trim(); });
+    u.load_type = $("load_type").value;
+    u.bar_cutoff_encoded = $("bar_cutoff_encoded").checked ? 1 : 0;
+    return u;
+  }
+
+  function fill(ex) {
+    FIELDS.forEach(function (k) { $(k).value = ex[k] === undefined || ex[k] === null ? "" : ex[k]; });
+    $("M_over_rhoVd").value = "";
+    if (ex.a_STM_mm === ex.a_mm) $("a_STM_mm").value = "";
+    $("load_type").value = ex.load_type;
+    $("bar_cutoff_encoded").checked = !!ex.bar_cutoff_encoded;
+    tested = ex.Vu_kN;
+  }
+
+  function hints(u) {
+    var a = parseFloat(u.a_mm), d = parseFloat(u.d_mm), r = parseFloat(u.rho_w_percent), bw = parseFloat(u.bw_mm);
+    $("ad-hint").textContent = a > 0 && d > 0 ? "a/d = " + fmt(a / d, 2) : "";
+    $("as-hint").textContent = r > 0 && bw > 0 && d > 0 ? "As = " + fmt(r / 100 * bw * d, 0) + " mm²" : "";
+    var m = a > 0 && d > 0 && r > 0 ? model.m_coef[u.load_type] * (a / d) / r : null;
+    $("M_over_rhoVd").placeholder = m ? fmt(m, 1) + " (derived)" : "derived";
+  }
+
+  function bar(label, sub, v, max, cls) {
+    var w = Math.max(0, Math.min(100, v / max * 100));
+    return '<div class="bar"><div class="lab">' + label + (sub ? "<small>" + sub + "</small>" : "") + "</div>" +
+      '<div class="track"><div class="fill ' + cls + '" style="width:' + w.toFixed(2) + '%"></div></div>' +
+      '<div class="val">' + fmt(v) + " kN</div></div>";
+  }
+
+  function li(level, text) {
+    var sym = { ok: "✓", warn: "!", bad: "✕" }[level], name = { ok: "pass", warn: "caution", bad: "fail" }[level];
+    return '<li><span class="ico ' + level + '" role="img" aria-label="' + name + '">' + sym + "</span><span>" + text + "</span></li>";
+  }
+
+  function render() {
+    var u = readUser();
+    hints(u);
+    var r = ToolCore.evaluate(model, u);
+    FIELDS.concat(["load_type"]).forEach(function (k) {
+      var bad = r.errors[k];
+      var fld = $(k).closest(".field");
+      if (fld) fld.classList.toggle("err", !!bad);
+      $(k).setAttribute("aria-invalid", bad ? "true" : "false");
+      if ($(k + "-msg")) $(k + "-msg").textContent = bad || "";
+    });
+    var out = $("out");
+    if (Object.keys(r.errors).length) {
+      out.innerHTML = '<div class="hero"><span class="eyebrow">Design shear strength</span><p class="blocked">Fix the highlighted inputs to see results.</p></div>';
+      return;
+    }
+    var st = { inside: ["ok", "Inside the physical bounds"], above: ["warn", "Above the tie-yield bound"],
+      below: ["warn", "Below the ACI sectional bound"], negative: ["bad", "Negative prediction"] }[r.boundStatus];
+    var vals = [r.Vdesign, r.Vpred, r.aciSect, r.aciSTM.V, r.Vupper].concat(tested ? [tested] : []);
+    var max = Math.max.apply(null, vals.filter(function (v) { return v > 0; }).concat([1])) * 1.08;
+    var h = '<div class="hero"><span class="eyebrow">Design shear strength, V<sub>d</sub> = φ<sub>05</sub> × V<sub>pred</sub></span>' +
+      '<div class="big">' + fmt(r.Vdesign) + "<small>kN</small></div>" +
+      '<div class="sub">φ05 ' + fmt(r.phi05, 3) + " × predicted " + fmt(r.Vpred) + " kN</div>" +
+      '<span class="pill ' + st[0] + '">' + st[1] + "</span></div>";
+    h += '<div class="block"><h2>Strengths compared</h2><div class="bars">' +
+      bar("Design value", "ELNN M × φ<sub>05</sub>", r.Vdesign, max, "model") +
+      bar("Predicted", "ELNN M, mean strength", r.Vpred, max, "pred") +
+      bar("ACI 318-19 strut-and-tie", "governs: " + GOV[r.aciSTM.governs] + ", θ = " + fmt(r.aciSTM.thetaDeg, 1) + "°", r.aciSTM.V, max, "aci") +
+      bar("ACI 318-19 sectional", "Table 22.5.5.1(c), also V<sub>lower</sub>", r.aciSect, max, "aci") +
+      bar("Upper bound V<sub>upper</sub>", "tie yield, A<sub>s</sub>f<sub>y</sub> · 0.9d/a", r.Vupper, max, "bound") +
+      (tested ? bar("Tested strength", "this database beam", tested, max, "test") : "") + "</div></div>";
+    var c = [];
+    var amber = r.flags.filter(function (f) { return f.level === "amber"; });
+    var red = r.flags.filter(function (f) { return f.level === "red"; });
+    c.push(amber.length ? li("warn", amber.map(function (f) { return esc(f.text); }).join("; ")) : li("ok", "All inputs inside the database range"));
+    red.forEach(function (f) { c.push(li("bad", esc(f.text))); });
+    if (r.raw.d_mm <= 400) c.push(li("ok", "d ≤ 400 mm, inside the size range the networks were tested on"));
+    if (r.raw.a_over_d_reported < 2.5 && r.raw.a_over_d_reported >= 0.25) c.push(li("ok", "a/d = " + fmt(r.raw.a_over_d_reported, 2) + ", inside the deep-beam scope"));
+    c.push(r.Vpred >= 0 ? li("ok", "Prediction is positive") : li("bad", "Prediction is negative; do not use it"));
+    if (r.boundStatus === "inside") c.push(li("ok", "Prediction lies between V<sub>lower</sub> and V<sub>upper</sub>"));
+    else if (r.boundStatus === "above") c.push(li("warn", "Prediction is above V<sub>upper</sub> (tie yield with a 0.9d lever arm). 82 of the 547 tested beams also exceeded it, through arch action and strain hardening, so treat this as a caution"));
+    else if (r.boundStatus === "below") c.push(li("warn", "Prediction is below V<sub>lower</sub>, the ACI sectional strength; check the inputs"));
+    var trend = { ad: ["does not rise as a/d increases", "a/d"], fc: ["does not fall as f′c increases", "f′c"], rho: ["does not fall as ρ<sub>w</sub> increases", "ρ<sub>w</sub>"] };
+    Object.keys(trend).forEach(function (k) {
+      c.push(r.sweeps[k] ? li("ok", "Strength " + trend[k][0] + " for this beam") : li("warn", "Strength does not follow the expected trend with " + trend[k][1] + " for this beam"));
+    });
+    h += '<div class="block"><h2>Checks</h2><ul class="checks">' + c.join("") + "</ul></div>";
+    if (r.assumed.length) h += '<div class="block"><h2>Assumed</h2><ul class="assumed">' + r.assumed.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul></div>";
+    out.innerHTML = h;
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 120); }
+
+  function start(m) {
+    model = ToolCore.prepareModel(m);
+    var sel = $("example");
+    model.examples.forEach(function (ex, i) {
+      var o = document.createElement("option"); o.value = String(i); o.textContent = ex.name + " · tested " + fmt(ex.Vu_kN, 0) + " kN"; sel.appendChild(o);
+    });
+    sel.addEventListener("change", function () { if (sel.value !== "") fill(model.examples[+sel.value]); else tested = null; render(); });
+    $("f").addEventListener("input", function (e) { if (e.target.id !== "example") { if (sel.value !== "") { sel.value = ""; tested = null; } schedule(); } });
+    $("f").addEventListener("submit", function (e) { e.preventDefault(); });
+    var first = model.examples.findIndex(function (e) { return e.tag === "" && ToolCore.evaluate(model, e).boundStatus === "inside"; });
+    if (first < 0) first = 0;
+    sel.value = String(first); fill(model.examples[first]); render();
+  }
+
+  if (window.__MODEL__) start(window.__MODEL__);
+  else fetch("model.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+    .catch(function () { $("out").innerHTML = '<p class="blocked">The model file could not be loaded. Reload the page to try again.</p>'; });
+})();
+</script>
+
+</body>
+</html>
