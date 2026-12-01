@@ -156,7 +156,7 @@ footer { color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
   "use strict";
   var FIELDS = ["bw_mm", "b_mm", "h_mm", "d_mm", "a_mm", "bearing_mm", "fc_MPa", "fy_MPa", "aggregate_mm", "rho_w_percent", "a_STM_mm", "M_over_rhoVd"];
   var $ = function (id) { return document.getElementById(id); };
-  var model = null, tested = null, timer = null;
+  var model = null, tested = null, timer = null, exAdv = false;
   var fmt = function (v, n) { n = n === undefined ? 1 : n; return (+v).toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n }); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var GOV = { tie: "tie yield", strut: "strut crushing", node_CCT: "CCT node", node_CCC: "CCC node", section_cap: "section limit" };
@@ -172,7 +172,7 @@ footer { color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
   function fill(ex) {
     FIELDS.forEach(function (k) { $(k).value = ex[k] === undefined || ex[k] === null ? "" : ex[k]; });
     $("M_over_rhoVd").value = "";
-    if (ex.a_STM_mm === ex.a_mm) $("a_STM_mm").value = "";
+    if (ex.a_STM_mm === ex.a_mm) $("a_STM_mm").value = ""; exAdv = $("a_STM_mm").value !== "";
     $("load_type").value = ex.load_type;
     $("bar_cutoff_encoded").checked = !!ex.bar_cutoff_encoded;
     tested = ex.Vu_kN;
@@ -257,8 +257,8 @@ footer { color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
     model.examples.forEach(function (ex, i) {
       var o = document.createElement("option"); o.value = String(i); o.textContent = ex.name + " · tested " + fmt(ex.Vu_kN, 0) + " kN"; sel.appendChild(o);
     });
-    sel.addEventListener("change", function () { if (sel.value !== "") fill(model.examples[+sel.value]); else tested = null; render(); });
-    $("f").addEventListener("input", function (e) { if (e.target.id !== "example") { if (sel.value !== "") { sel.value = ""; tested = null; } schedule(); } });
+    sel.addEventListener("change", function () { if (sel.value !== "") fill(model.examples[+sel.value]); else { tested = null; $("a_STM_mm").value = ""; $("M_over_rhoVd").value = ""; exAdv = false; } render(); });
+    $("f").addEventListener("input", function (e) { if (e.target.id !== "example") { if (e.target.id === "a_mm" && exAdv) { $("a_STM_mm").value = ""; exAdv = false; } if (e.target.id === "a_STM_mm") exAdv = false; if (sel.value !== "") { sel.value = ""; tested = null; } schedule(); } });
     $("f").addEventListener("submit", function (e) { e.preventDefault(); });
     var first = model.examples.findIndex(function (e) { return e.load_type === "P" && e.tag === "" && ToolCore.evaluate(model, e).boundStatus === "inside"; });
     if (first < 0) first = 0;
