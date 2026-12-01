@@ -6,9 +6,9 @@ The selected ensemble model (ELNN M) reached R² = 0.879, and 96.5 % of test bea
 
 **Use it in the browser:** https://mhikeee.github.io/PG-ANN-for-Shear-Strength-of-Deep-Beams-without-stirrups/
 
-![Deep-Beam Shear Check with a database beam loaded](tool/tool_screenshot_beam654.jpg)
+![Deep-Beam Shear Check with a custom beam typed in](tool/site_screenshot.png)
 
-You enter one stirrupless deep beam (a/d < 2.5), and the page shows:
+Start from one of eight tested beams (the page opens on a point-load beam) or type your own stirrupless deep beam (a/d < 2.5). As you type, a scaled elevation and cross-section of the beam redraws beside the inputs, and the dimension you are editing is highlighted. The page shows:
 - **Design shear strength:** V_d = φ05 × V_pred, with φ05 = 0.649.
 - **ELNN M prediction:** the mean strength from 30 bagged networks (12-100-100-100-1), monotonic in a/d, f′c and ρw.
 - **ACI 318-19 nominal strengths (φ = 1):** the sectional value (Table 22.5.5.1(c)) and the strut-and-tie value, with its governing mode.
@@ -21,6 +21,8 @@ You enter one stirrupless deep beam (a/d < 2.5), and the page shows:
   - a/d inside the deep-beam scope;
   - prediction inside the bounds;
   - for this beam: strength does not rise with a/d and does not fall with f′c or ρw.
+- **Strut-and-tie capacities:** tie, strut, both nodes and the section limit, with the governing one marked.
+- **Strength against a/d:** this beam's predicted and design strength over a/d 0.25–2.49.
 
 Everything runs in the page. Nothing is installed, sent or stored.
 
