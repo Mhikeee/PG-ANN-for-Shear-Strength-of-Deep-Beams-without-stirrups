@@ -17,7 +17,7 @@
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -32,7 +32,7 @@
   --p-inv-accent: #18191b; --p-inv-accent-ink: #eff0f1; --p-inv-action: #18191b; --p-inv-action-ink: #eff0f1;
   --font-display: "Reddit Sans", system-ui, sans-serif;
   --font-text: "Reddit Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-mono: "Reddit Sans", system-ui, sans-serif;
   --display-weight: 500;
   --display-tracking: -0.03em;
   --display-tracking-xl: -0.04em;
@@ -50,9 +50,9 @@
   .ok-c { --ok: #62c486; --warn: #f0b04a; --bad: #ff7a66; }
   .rw { display: grid; gap: var(--s-4); padding: var(--s-6); height: 100%; align-content: start; }
   .rw__head { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--t-small); color: var(--muted); }
-  .rw__big { font: 500 var(--t-h2)/1 var(--font-mono); letter-spacing: -0.02em; color: var(--accent); }
+  .rw__big { font: 500 var(--t-h2)/1 var(--font-text); letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
   .rw__big small { font-size: 20px; color: var(--muted); margin-left: 6px; }
-  .rw__sub { font-family: var(--font-mono); font-size: var(--t-small); color: var(--muted); }
+  .rw__sub { font-family: var(--font-text); font-size: var(--t-small); color: var(--muted); }
   .bars { display: grid; gap: var(--s-3); }
   .bar { display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr) 84px; gap: var(--s-3); align-items: center; font-size: var(--t-small); }
   .bar__lab small { display: block; color: var(--muted); font-size: 13px; }
@@ -60,7 +60,7 @@
   .bar__fill { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--muted); }
   .bar__fill--model { background: var(--accent); } .bar__fill--pred { background: var(--accent); opacity: .5; }
   .bar__fill--bound { background: transparent; border: 1.5px dashed var(--muted); } .bar__fill--test { background: var(--ink); }
-  .bar__val { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .bar__val { text-align: right; font-family: var(--font-text); font-variant-numeric: tabular-nums; }
   @media (max-width: 639px) { .bar { grid-template-columns: minmax(0, 1fr) 76px; } .bar__track { grid-column: 1 / -1; grid-row: 2; } }
   .calc { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
   .calc__in { grid-column: span 5; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); display: grid; gap: var(--s-4); }
@@ -71,11 +71,11 @@
   .calc__g .fld--wide { grid-column: span 2; }
   .fld { display: grid; gap: 4px; min-width: 0; align-content: start; }
   .fld label { font-size: var(--t-small); }
-  .fld label .u { color: var(--muted); font-family: var(--font-mono); font-size: 13px; }
-  .calc input[type=number], .calc select { width: 100%; height: 44px; font: 16px var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0 var(--s-3); }
+  .fld label .u { color: var(--muted); font-family: var(--font-text); font-size: 13px; }
+  .calc input[type=number], .calc select { width: 100%; height: 44px; font: 16px var(--font-text); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0 var(--s-3); }
   .fld.is-err input { border-color: var(--bad); }
   .fld__msg { font-size: 13px; color: var(--bad); } .fld__msg:empty { display: none; }
-  .fld__hint { font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+  .fld__hint { font-size: 13px; color: var(--muted); font-family: var(--font-text); }
   .calc details summary { cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
   .calc__check { display: flex; gap: var(--s-2); align-items: center; font-size: var(--t-small); min-height: 44px; }
   .calc__check input { width: 18px; height: 18px; }
@@ -87,7 +87,7 @@
   .bchecks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s-2); font-size: var(--t-body); line-height: 1.5; }
   #checks li { grid-template-columns: minmax(0, 1fr) 22px; }
   .ico { width: 22px; height: 22px; border-radius: 2px; display: grid; place-items: center; }
-  .ico::before { font: 500 13px/1 var(--font-mono); }
+  .ico::before { font: 500 13px/1 var(--font-text); }
   .ico--ok::before { content: "✓"; } .ico--warn::before { content: "!"; } .ico--bad::before { content: "✕"; }
   .ico--ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
   .ico--warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
@@ -105,7 +105,7 @@
   .cmp__row { display: grid; grid-template-columns: minmax(0, 4fr) repeat(3, minmax(0, 2fr)); gap: var(--s-4); padding: var(--s-4) 0; align-items: baseline; }
   .cmp__row--head { color: var(--muted); font-size: 13px; font-weight: 500; }
   .cmp__row b { font-weight: 500; font-size: var(--t-card); }
-  .cmp__row span { font-family: var(--font-mono); font-size: var(--t-card); font-variant-numeric: tabular-nums; }
+  .cmp__row span { font-family: var(--font-text); font-size: var(--t-card); font-variant-numeric: tabular-nums; }
   .cmp__row--us span { color: var(--accent); }
   @media (max-width: 639px) { .cmp__row { grid-template-columns: minmax(0, 1fr) repeat(3, 64px); gap: var(--s-2); } .cmp__row b, .cmp__row span { font-size: var(--t-body); } }
   .dg { display: block; height: 140px; color: var(--ink); background: var(--bg); border-radius: var(--r-md); padding: var(--s-4); margin-bottom: var(--s-5); }
@@ -120,8 +120,9 @@
   .adbox { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-3); height: 220px; }
   .adbox svg { width: 100%; height: 100%; display: block; }
   @media (max-width: 639px) { .faq-x, #faq .section-head .muted { display: none; } }
-  @media (max-width: 639px) { .hero .ly-float { display: none; } }
-  .stat { font: 500 var(--t-stat)/1 var(--font-mono); letter-spacing: -0.02em; color: var(--accent); }
+  @media (max-width: 1023px), (max-height: 760px) { .rw--hero .bchecks { display: none; } .rw--hero { padding: var(--s-5); gap: var(--s-3); } }
+  @media (max-width: 639px) { .rw--hero .bar:nth-child(n+3), .rw--hero .rw__head span + span { display: none; } }
+  .stat { font: 500 var(--t-stat)/1 var(--font-text); letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -159,13 +160,12 @@
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Calibrated on 547 tested beams</p>
         <h1 id="hero-h">Shear check for deep beams without stirrups</h1>
         <p class="hero__lead">Enter one reinforced concrete deep beam. A physics-guided neural network gives its design shear strength, set beside ACI 318-19 strut-and-tie.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#tool">Check a beam<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#results">See the results</a></div>
       </div>
       <div class="hero__media span-6 start-7">
-        <div class="ui ui-result rw" role="img" aria-label="Result for tested beam 99: design strength 85.2 kN, prediction 131.2 kN, ACI strut-and-tie 54.4 kN, ACI sectional 44.9 kN, tested 146.8 kN">
+        <div class="ui ui-result rw rw--hero" role="img" aria-label="Result for tested beam 99: design strength 85.2 kN, prediction 131.2 kN, ACI strut-and-tie 54.4 kN, ACI sectional 44.9 kN, tested 146.8 kN">
           <div class="rw__head"><span>Beam 99 · point load · a/d 1.33</span><span>178 × 381 mm</span></div>
           <div class="rw__big">85.2<small>kN</small></div>
           <div class="rw__sub">Design value = 0.649 × predicted 131.2 kN</div>
@@ -182,10 +182,6 @@
             <li><span class="ico ico--ok" aria-hidden="true"></span><span>Strength falls as a/d rises</span></li>
             <li><span class="ico ico--ok" aria-hidden="true"></span><span>Strength rises with f′c and steel ratio</span></li>
           </ul>
-        </div>
-        <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">Tested strength</span><span>146.8 kN</span></div>
-          <div class="ly-float__title">Design value is 58 % of the test</div>
         </div>
       </div>
     </div></div>
